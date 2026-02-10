@@ -6,7 +6,7 @@
     <title>Goal Finder | Смыслы по Франклу</title>
     
     <!-- Tailwind CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -28,9 +28,9 @@
     </script>
     
     <!-- Alpine.js -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
     
-    <!-- Font Awesome -->
+    <!-- Font Awesome CDN -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Google Fonts -->
@@ -60,739 +60,846 @@
             background-clip: text;
             color: transparent;
         }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a1a1a1;
+        }
     </style>
 </head>
-<body class="font-sans bg-gradient-to-br from-stone-50 to-slate-100 min-h-screen" x-data="app()" x-init="init()">
-    <!-- Header -->
-    <header class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-stone-200/60">
-        <div class="container mx-auto px-4">
-            <div class="flex items-center justify-between h-16">
-                <div class="flex items-center space-x-3">
-                    <div class="text-2xl">
-                        <i class="fas fa-compass text-meaning-creation"></i>
-                    </div>
-                    <h1 class="text-xl font-bold text-slate-800">
-                        Goal<span class="font-light text-slate-500">Finder</span>
-                    </h1>
-                </div>
-                
-                <nav class="hidden md:flex items-center space-x-8">
-                    <button @click="showFeed('day')" 
-                        :class="currentView === 'feed' && currentFilter === 'day' ? 'text-meaning-creation font-semibold' : 'text-slate-600'"
-                        class="text-sm hover:text-meaning-creation transition-colors">
-                        <i class="fas fa-sun mr-1"></i> День
-                    </button>
-                    <button @click="showFeed('week')" 
-                        :class="currentView === 'feed' && currentFilter === 'week' ? 'text-meaning-creation font-semibold' : 'text-slate-600'"
-                        class="text-sm hover:text-meaning-creation transition-colors">
-                        <i class="fas fa-calendar-week mr-1"></i> Неделя
-                    </button>
-                    <button @click="showFeed('month')" 
-                        :class="currentView === 'feed' && currentFilter === 'month' ? 'text-meaning-creation font-semibold' : 'text-slate-600'"
-                        class="text-sm hover:text-meaning-creation transition-colors">
-                        <i class="fas fa-calendar-alt mr-1"></i> Месяц
-                    </button>
-                    <button @click="showProfile()" 
-                        :class="currentView === 'profile' ? 'text-meaning-creation font-semibold' : 'text-slate-600'"
-                        class="text-sm hover:text-meaning-creation transition-colors">
-                        <i class="fas fa-user mr-1"></i> Профиль
-                    </button>
-                </nav>
-                
-                <div class="flex items-center space-x-4">
-                    <template x-if="!currentUser">
-                        <button @click="showAuthModal = true" 
-                            class="bg-meaning-creation text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-indigo-700 transition-smooth">
-                            <i class="fas fa-door-open mr-2"></i>Войти
-                        </button>
-                    </template>
-                    
-                    <template x-if="currentUser">
-                        <button @click="showCreateModal = true"
-                            class="bg-gradient-to-r from-meaning-creation to-indigo-500 text-white px-4 py-2 rounded-full text-sm font-medium hover:shadow-lg transition-smooth">
-                            <i class="fas fa-plus mr-2"></i>Новый смысл
-                        </button>
-                        
-                        <div class="relative" x-data="{ dropdownOpen: false }">
-                            <button @click="dropdownOpen = !dropdownOpen" 
-                                class="w-10 h-10 rounded-full bg-gradient-to-br from-meaning-creation to-meaning-experience flex items-center justify-center text-white font-bold">
-                                <span x-text="currentUser.name.charAt(0)"></span>
-                            </button>
-                            
-                            <div x-show="dropdownOpen" @click.away="dropdownOpen = false" 
-                                class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-stone-200 py-2 z-50"
-                                x-transition:enter="transition ease-out duration-200"
-                                x-transition:enter-start="opacity-0 transform scale-95"
-                                x-transition:enter-end="opacity-100 transform scale-100">
-                                <button @click="showProfile(); dropdownOpen = false" class="w-full text-left px-4 py-2 hover:bg-stone-50 text-slate-700">
-                                    <i class="fas fa-user mr-2 text-sm"></i>Мой профиль
-                                </button>
-                                <button @click="showStats(); dropdownOpen = false" class="w-full text-left px-4 py-2 hover:bg-stone-50 text-slate-700">
-                                    <i class="fas fa-chart-line mr-2 text-sm"></i>Статистика
-                                </button>
-                                <hr class="my-1 border-stone-100">
-                                <button @click="logout(); dropdownOpen = false" class="w-full text-left px-4 py-2 hover:bg-stone-50 text-red-600">
-                                    <i class="fas fa-sign-out-alt mr-2 text-sm"></i>Выйти
-                                </button>
-                            </div>
-                        </div>
-                    </template>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <!-- Main Content -->
-    <main class="container mx-auto px-4 py-8">
-        <!-- Stats Dashboard -->
-        <div x-show="currentView === 'stats'" x-cloak class="max-w-6xl mx-auto">
-            <div class="bg-white rounded-2xl shadow-sm border border-stone-200 p-6 mb-8">
-                <h2 class="text-2xl font-bold text-slate-800 mb-6">Ваша экзистенциальная статистика</h2>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div class="bg-gradient-to-br from-indigo-50 to-white p-6 rounded-xl border border-indigo-100">
-                        <div class="text-4xl font-bold text-meaning-creation mb-2" x-text="userStats ? userStats.total : '0'"></div>
-                        <div class="text-lg font-semibold text-slate-800">Всего смыслов</div>
-                        <p class="text-slate-600 mt-2">Ваших поисков значения</p>
-                    </div>
-                    <div class="bg-gradient-to-br from-emerald-50 to-white p-6 rounded-xl border border-emerald-100">
-                        <div class="text-4xl font-bold text-meaning-experience mb-2" x-text="userStats ? userStats.totalVotes : '0'"></div>
-                        <div class="text-lg font-semibold text-slate-800">Откликов</div>
-                        <p class="text-slate-600 mt-2">Сколько раз ваши смыслы находили отклик</p>
-                    </div>
-                    <div class="bg-gradient-to-br from-amber-50 to-white p-6 rounded-xl border border-amber-100">
-                        <div class="text-4xl font-bold text-meaning-attitude mb-2" x-text="currentUser ? currentUser.subscriptions.length : '0'"></div>
-                        <div class="text-lg font-semibold text-slate-800">Подписок</div>
-                        <p class="text-slate-600 mt-2">Авторов, чьи поиски вам близки</p>
-                    </div>
-                </div>
-                
-                <div class="mt-8">
-                    <h3 class="text-lg font-semibold text-slate-800 mb-4">Распределение по типам</h3>
-                    <div class="space-y-4">
-                        <div>
-                            <div class="flex justify-between text-sm text-slate-700 mb-1">
-                                <span class="flex items-center">
-                                    <div class="w-3 h-3 rounded-full bg-indigo-500 mr-2"></div>
-                                    Созидание
-                                </span>
-                                <span x-text="userStats ? userStats.creation + ' (' + Math.round(userStats.creation/userStats.total*100) + '%)' : '0'"></span>
-                            </div>
-                            <div class="h-3 bg-stone-200 rounded-full overflow-hidden">
-                                <div class="h-full bg-indigo-500 rounded-full" 
-                                     :style="`width: ${userStats ? Math.round(userStats.creation/userStats.total*100) : 0}%`"></div>
-                            </div>
-                        </div>
-                        <div>
-                            <div class="flex justify-between text-sm text-slate-700 mb-1">
-                                <span class="flex items-center">
-                                    <div class="w-3 h-3 rounded-full bg-emerald-500 mr-2"></div>
-                                    Переживание
-                                </span>
-                                <span x-text="userStats ? userStats.experience + ' (' + Math.round(userStats.experience/userStats.total*100) + '%)' : '0'"></span>
-                            </div>
-                            <div class="h-3 bg-stone-200 rounded-full overflow-hidden">
-                                <div class="h-full bg-emerald-500 rounded-full" 
-                                     :style="`width: ${userStats ? Math.round(userStats.experience/userStats.total*100) : 0}%`"></div>
-                            </div>
-                        </div>
-                        <div>
-                            <div class="flex justify-between text-sm text-slate-700 mb-1">
-                                <span class="flex items-center">
-                                    <div class="w-3 h-3 rounded-full bg-amber-500 mr-2"></div>
-                                    Отношение
-                                </span>
-                                <span x-text="userStats ? userStats.attitude + ' (' + Math.round(userStats.attitude/userStats.total*100) + '%)' : '0'"></span>
-                            </div>
-                            <div class="h-3 bg-stone-200 rounded-full overflow-hidden">
-                                <div class="h-full bg-amber-500 rounded-full" 
-                                     :style="`width: ${userStats ? Math.round(userStats.attitude/userStats.total*100) : 0}%`"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Profile View -->
-        <div x-show="currentView === 'profile'" x-cloak class="max-w-6xl mx-auto">
-            <div class="bg-white rounded-2xl shadow-sm border border-stone-200 p-6 mb-8">
-                <div class="flex items-center justify-between mb-8">
-                    <div class="flex items-center space-x-4">
-                        <div class="w-20 h-20 rounded-full bg-gradient-to-br from-meaning-creation to-meaning-experience flex items-center justify-center text-white text-2xl font-bold">
-                            <span x-text="currentUser ? currentUser.avatar : ''"></span>
-                        </div>
-                        <div>
-                            <h2 class="text-2xl font-bold text-slate-800" x-text="currentUser ? currentUser.name : ''"></h2>
-                            <p class="text-slate-600" x-text="currentUser ? currentUser.bio : 'Пользователь не найден'"></p>
-                            <div class="flex items-center space-x-4 mt-2 text-sm text-slate-500">
-                                <span><i class="fas fa-envelope mr-1"></i> <span x-text="currentUser ? currentUser.email : ''"></span></span>
-                                <span><i class="fas fa-users mr-1"></i> <span x-text="currentUser ? currentUser.subscriptions.length : '0'"></span> подписок</span>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <button @click="showCreateModal = true"
-                        class="bg-gradient-to-r from-meaning-creation to-indigo-500 text-white px-6 py-3 rounded-full font-medium hover:shadow-lg transition-smooth">
-                        <i class="fas fa-plus mr-2"></i>Новый смысл
-                    </button>
-                </div>
-                
-                <!-- Франкл Радар -->
-                <div class="mb-8">
-                    <h3 class="text-lg font-semibold text-slate-800 mb-4">Ваш экзистенциальный баланс</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div class="bg-gradient-to-br from-stone-50 to-white rounded-xl p-6 border border-stone-200">
-                            <canvas id="frankRadar" width="400" height="300"></canvas>
-                        </div>
-                        
-                        <div>
-                            <div class="grid grid-cols-3 gap-4 mb-6">
-                                <div class="bg-gradient-to-br from-indigo-50 to-white p-4 rounded-xl border border-indigo-100">
-                                    <div class="text-3xl font-bold text-meaning-creation mb-1" 
-                                        x-text="userStats ? userStats.creation : '0'"></div>
-                                    <div class="text-sm font-medium text-slate-700">Созидание</div>
-                                    <p class="text-xs text-slate-500 mt-1">Что я даю миру</p>
-                                </div>
-                                <div class="bg-gradient-to-br from-emerald-50 to-white p-4 rounded-xl border border-emerald-100">
-                                    <div class="text-3xl font-bold text-meaning-experience mb-1"
-                                        x-text="userStats ? userStats.experience : '0'"></div>
-                                    <div class="text-sm font-medium text-slate-700">Переживание</div>
-                                    <p class="text-xs text-slate-500 mt-1">Что я беру от мира</p>
-                                </div>
-                                <div class="bg-gradient-to-br from-amber-50 to-white p-4 rounded-xl border border-amber-100">
-                                    <div class="text-3xl font-bold text-meaning-attitude mb-1"
-                                        x-text="userStats ? userStats.attitude : '0'"></div>
-                                    <div class="text-sm font-medium text-slate-700">Отношение</div>
-                                    <p class="text-xs text-slate-500 mt-1">Как я отношусь к судьбе</p>
-                                </div>
-                            </div>
-                            
-                            <div class="space-y-4">
-                                <div>
-                                    <div class="flex justify-between text-sm text-slate-600 mb-1">
-                                        <span>Экзистенциальная активность</span>
-                                        <span x-text="userStats ? userStats.total : '0'"></span>
-                                    </div>
-                                    <div class="h-2 bg-stone-200 rounded-full overflow-hidden">
-                                        <div class="h-full bg-gradient-to-r from-meaning-creation to-indigo-500 rounded-full"
-                                            :style="`width: ${userStats ? Math.min(userStats.total * 10, 100) : 0}%`"></div>
-                                    </div>
-                                </div>
-                                
-                                <div>
-                                    <div class="flex justify-between text-sm text-slate-600 mb-1">
-                                        <span>Отклики других</span>
-                                        <span x-text="userStats ? userStats.totalVotes : '0'"></span>
-                                    </div>
-                                    <div class="h-2 bg-stone-200 rounded-full overflow-hidden">
-                                        <div class="h-full bg-gradient-to-r from-meaning-experience to-emerald-500 rounded-full"
-                                            :style="`width: ${userStats ? Math.min(userStats.totalVotes * 2, 100) : 0}%`"></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Подписки -->
-                <div>
-                    <h3 class="text-lg font-semibold text-slate-800 mb-4">Ваши подписки</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <template x-for="subscriptionId in currentUser ? currentUser.subscriptions : []" :key="subscriptionId">
-                            <div x-data="{ user: getUserById(subscriptionId) }" x-show="user"
-                                class="bg-white border border-stone-200 rounded-xl p-4 hover:shadow-md transition-shadow">
-                                <div class="flex items-center space-x-3 mb-3">
-                                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center text-indigo-600 font-bold">
-                                        <span x-text="user.avatar"></span>
-                                    </div>
-                                    <div>
-                                        <h4 class="font-semibold text-slate-800" x-text="user.name"></h4>
-                                        <p class="text-xs text-slate-500">Подписан</p>
-                                    </div>
-                                </div>
-                                <button @click="subscribeToUser(user.id)"
-                                    class="w-full text-sm text-indigo-600 hover:text-indigo-800 font-medium">
-                                    <i class="fas fa-user-minus mr-1"></i> Отписаться
-                                </button>
-                            </div>
-                        </template>
-                        
-                        <div x-show="!currentUser || currentUser.subscriptions.length === 0" class="col-span-full text-center py-8">
-                            <div class="text-4xl text-stone-300 mb-3">
-                                <i class="fas fa-users-slash"></i>
-                            </div>
-                            <p class="text-stone-500">Вы еще ни на кого не подписаны</p>
-                            <p class="text-sm text-stone-400 mt-1">Найдите авторов, чьи смыслы вам откликаются</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- User's Goals -->
-            <div class="bg-white rounded-2xl shadow-sm border border-stone-200 p-6">
-                <h3 class="text-lg font-semibold text-slate-800 mb-4">Ваши смыслы</h3>
-                <div class="space-y-4">
-                    <template x-for="goal in getUserGoals()" :key="goal.id">
-                        <div class="border border-stone-200 rounded-xl p-4 hover:bg-stone-50 transition-colors">
-                            <div class="flex justify-between items-start mb-2">
-                                <div class="flex items-center space-x-2">
-                                    <span class="text-xs px-2 py-1 rounded-full" 
-                                        :class="{
-                                            'bg-indigo-100 text-indigo-600': goal.type === 'creation',
-                                            'bg-emerald-100 text-emerald-600': goal.type === 'experience',
-                                            'bg-amber-100 text-amber-600': goal.type === 'attitude'
-                                        }"
-                                        x-text="getTypeInfo(goal.type).label">
-                                    </span>
-                                    <span class="text-sm text-slate-500" x-text="formatDate(goal.createdAt)"></span>
-                                </div>
-                                <div class="text-sm text-slate-600">
-                                    <i class="fas fa-heart mr-1 text-red-400"></i>
-                                    <span x-text="goal.votes.length"></span>
-                                </div>
-                            </div>
-                            <p class="text-slate-800" x-text="goal.text"></p>
-                        </div>
-                    </template>
-                    
-                    <div x-show="getUserGoals().length === 0" class="text-center py-8">
-                        <div class="text-4xl text-stone-300 mb-3">
-                            <i class="fas fa-search"></i>
-                        </div>
-                        <p class="text-stone-500">Вы еще не опубликовали ни одного смысла</p>
-                        <button @click="showCreateModal = true" class="mt-4 text-indigo-600 hover:text-indigo-800 font-medium">
-                            <i class="fas fa-plus mr-1"></i> Создать первый смысл
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Feed View -->
-        <div x-show="currentView === 'feed'" class="max-w-3xl mx-auto">
-            <!-- Filters -->
-            <div class="flex flex-wrap gap-4 mb-8">
-                <div class="flex bg-white rounded-xl border border-stone-200 p-1">
-                    <template x-for="filter in timeFilters" :key="filter.id">
-                        <button @click="currentFilter = filter.id"
-                            :class="currentFilter === filter.id 
-                                ? 'bg-gradient-to-r from-meaning-creation/10 to-indigo-100 text-meaning-creation' 
-                                : 'text-slate-600 hover:text-slate-800'"
-                            class="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-                            x-text="filter.label">
-                        </button>
-                    </template>
-                </div>
-                
-                <div class="flex bg-white rounded-xl border border-stone-200 p-1">
-                    <button @click="typeFilter = 'all'"
-                        :class="typeFilter === 'all' ? 'bg-stone-100 text-slate-800' : 'text-slate-600 hover:text-slate-800'"
-                        class="px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-                        Все типы
-                    </button>
-                    <template x-for="type in meaningTypes" :key="type.id">
-                        <button @click="typeFilter = type.id"
-                            :class="typeFilter === type.id 
-                                ? `bg-${type.color}/10 text-${type.color}` 
-                                : 'text-slate-600 hover:text-slate-800'"
-                            class="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-                            x-text="type.label">
-                        </button>
-                    </template>
-                </div>
-            </div>
-            
-            <!-- Feed -->
-            <div class="space-y-6" id="goals-feed">
-                <template x-for="goal in filteredGoals" :key="goal.id">
-                    <div x-data="{ isLiked: goal.hasVoted }"
-                        class="bg-white rounded-2xl border border-stone-200 meaning-shadow hover:shadow-lg transition-all duration-300 overflow-hidden">
-                        
-                        <div x-show="goal.isRecommended" 
-                            class="bg-gradient-to-r from-amber-50 to-yellow-50 border-b border-amber-100 px-4 py-2">
-                            <div class="flex items-center text-amber-700 text-sm font-medium">
-                                <i class="fas fa-star mr-2 text-xs"></i>
-                                <span>Вам близко по духу</span>
-                            </div>
-                        </div>
-                        
-                        <div class="p-6">
-                            <!-- Header -->
-                            <div class="flex items-start justify-between mb-4">
-                                <div class="flex items-center space-x-3">
-                                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center text-indigo-600 font-bold text-sm"
-                                        x-text="goal.author.avatar">
-                                    </div>
-                                    <div>
-                                        <div class="flex items-center space-x-2">
-                                            <h3 class="font-semibold text-slate-800" x-text="goal.author.name"></h3>
-                                            <span class="text-xs px-2 py-1 rounded-full" 
-                                                :class="{
-                                                    'bg-indigo-100 text-indigo-600': goal.type === 'creation',
-                                                    'bg-emerald-100 text-emerald-600': goal.type === 'experience',
-                                                    'bg-amber-100 text-amber-600': goal.type === 'attitude'
-                                                }">
-                                                <i class="fas mr-1" :class="{
-                                                    'fa-hands-helping': goal.type === 'creation',
-                                                    'fa-heart': goal.type === 'experience',
-                                                    'fa-shield-alt': goal.type === 'attitude'
-                                                }"></i>
-                                                <span x-text="getTypeInfo(goal.type).label"></span>
-                                            </span>
-                                        </div>
-                                        <p class="text-xs text-slate-500" x-text="goal.formattedDate"></p>
-                                    </div>
-                                </div>
-                                
-                                <!-- Subscribe Button -->
-                                <button x-show="currentUser && currentUser.id !== goal.author.id"
-                                    @click="subscribeToUser(goal.author.id)"
-                                    :class="goal.isSubscribed 
-                                        ? 'bg-indigo-50 text-indigo-600 border border-indigo-200' 
-                                        : 'bg-stone-50 text-slate-600 hover:bg-stone-100'"
-                                    class="text-xs font-medium px-3 py-1.5 rounded-full transition-colors">
-                                    <template x-if="goal.isSubscribed">
-                                        <span class="flex items-center">
-                                            <i class="fas fa-user-check mr-1"></i>
-                                            Подписан
-                                        </span>
-                                    </template>
-                                    <template x-if="!goal.isSubscribed">
-                                        <span class="flex items-center">
-                                            <i class="fas fa-user-plus mr-1"></i>
-                                            Подписаться
-                                        </span>
-                                    </template>
-                                </button>
-                            </div>
-                            
-                            <!-- Goal Text -->
-                            <blockquote class="font-serif text-xl text-slate-800 leading-relaxed mb-6 border-l-4 border-meaning-creation pl-4 py-1">
-                                «<span x-text="goal.text"></span>»
-                            </blockquote>
-                            
-                            <!-- Tags -->
-                            <div class="flex flex-wrap gap-2 mb-6">
-                                <template x-for="tag in goal.tags" :key="tag">
-                                    <span class="text-xs px-2 py-1 bg-stone-100 text-stone-600 rounded-full">
-                                        #<span x-text="tag"></span>
-                                    </span>
-                                </template>
-                            </div>
-                            
-                            <!-- Footer -->
-                            <div class="flex items-center justify-between pt-4 border-t border-stone-100">
-                                <!-- Vote Button -->
-                                <button @click="voteGoal(goal.id); isLiked = !isLiked"
-                                    :class="isLiked 
-                                        ? 'bg-gradient-to-r from-amber-50 to-yellow-50 border border-amber-200 text-amber-600' 
-                                        : 'bg-stone-50 text-slate-600 hover:bg-stone-100'"
-                                    class="flex items-center space-x-3 px-4 py-2.5 rounded-xl transition-all duration-300">
-                                    <div class="text-lg">
-                                        <template x-if="isLiked">
-                                            <i class="fas fa-sparkles text-amber-500"></i>
-                                        </template>
-                                        <template x-if="!isLiked">
-                                            <i class="far fa-star"></i>
-                                        </template>
-                                    </div>
-                                    <div class="text-left">
-                                        <div class="font-bold text-lg" x-text="goal.voteCount"></div>
-                                        <div class="text-xs" x-text="isLiked ? 'Откликается' : 'Найти смысл'"></div>
-                                    </div>
-                                </button>
-                                
-                                <!-- Stats -->
-                                <div class="flex items-center space-x-4 text-sm text-slate-500">
-                                    <div class="flex items-center">
-                                        <i class="fas fa-eye mr-1"></i>
-                                        <span x-text="Math.floor(goal.voteCount * 2.5)"></span>
-                                    </div>
-                                    <div class="flex items-center">
-                                        <i class="fas fa-share-alt mr-1"></i>
-                                        <span x-text="Math.floor(goal.voteCount / 3)"></span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </template>
-                
-                <!-- Empty State -->
-                <div x-show="filteredGoals.length === 0" class="text-center py-12">
-                    <div class="text-5xl mb-4 text-stone-300">
-                        <i class="fas fa-binoculars"></i>
-                    </div>
-                    <h3 class="text-xl font-semibold text-stone-500 mb-2">Смыслы не найдены</h3>
-                    <p class="text-stone-400 mb-6">Будьте первым, кто поделится своим поиском смысла</p>
-                    <button @click="showCreateModal = true" 
-                        class="bg-gradient-to-r from-meaning-creation to-indigo-500 text-white px-6 py-3 rounded-full font-medium hover:shadow-lg transition-smooth">
-                        <i class="fas fa-plus mr-2"></i>Создать первый смысл
-                    </button>
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <!-- Footer -->
-    <footer class="mt-16 border-t border-stone-200 bg-white/50">
-        <div class="container mx-auto px-4 py-8">
-            <div class="flex flex-col md:flex-row justify-between items-center">
-                <div class="mb-4 md:mb-0">
-                    <div class="flex items-center space-x-2">
+<body class="font-sans bg-gradient-to-br from-stone-50 to-slate-100 min-h-screen">
+    <!-- Main App Container -->
+    <div x-data="goalFinderApp()" x-init="init()">
+        <!-- Header -->
+        <header class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-stone-200/60">
+            <div class="container mx-auto px-4">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex items-center space-x-3">
                         <div class="text-2xl">
                             <i class="fas fa-compass text-meaning-creation"></i>
                         </div>
-                        <div>
-                            <h3 class="font-bold text-slate-800">Goal<span class="font-light text-slate-500">Finder</span></h3>
-                            <p class="text-xs text-slate-500">Поиск смыслов по Виктору Франклу</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="text-center md:text-right">
-                    <p class="text-sm text-slate-600 mb-2">
-                        «Между стимулом и реакцией есть пространство.<br>
-                        В этом пространстве — наша свобода выбора.»<br>
-                        <span class="text-slate-500">— Виктор Франкл</span>
-                    </p>
-                    <div class="text-xs text-slate-500">
-                        <span id="current-year">2024</span> · Экзистенциальный поиск
-                    </div>
-                </div>
-            </div>
-        </div>
-    </footer>
-
-    <!-- Auth Modal -->
-    <div x-show="showAuthModal" x-cloak 
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm">
-        <div @click.away="showAuthModal = false" 
-            class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
-            
-            <div class="bg-gradient-to-r from-meaning-creation to-indigo-500 p-6">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-2xl font-bold text-white">
-                        <span x-text="authForm.isLogin ? 'Вход в поиск' : 'Начать поиск'"></span>
-                    </h2>
-                    <button @click="showAuthModal = false" class="text-white/80 hover:text-white text-xl">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-                <p class="text-white/80 mt-2" x-text="authForm.isLogin 
-                    ? 'Вернитесь к вашему поиску смыслов' 
-                    : 'Присоединитесь к сообществу искателей'">
-                </p>
-            </div>
-            
-            <div class="p-6">
-                <div class="space-y-4">
-                    <template x-if="!authForm.isLogin">
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">Ваше имя</label>
-                            <input type="text" x-model="authForm.name"
-                                class="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
-                                placeholder="Как к вам обращаться?">
-                        </div>
-                    </template>
-                    
-                    <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
-                        <input type="email" x-model="authForm.email"
-                            class="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
-                            placeholder="ваш@email.com">
+                        <h1 class="text-xl font-bold text-slate-800">
+                            Goal<span class="font-light text-slate-500">Finder</span>
+                        </h1>
                     </div>
                     
-                    <div class="pt-4">
-                        <button @click="authForm.isLogin ? login() : register()"
-                            class="w-full bg-gradient-to-r from-meaning-creation to-indigo-500 text-white py-3.5 rounded-xl font-bold hover:shadow-lg transition-all">
-                            <span x-text="authForm.isLogin ? 'Войти' : 'Создать аккаунт'"></span>
+                    <nav class="hidden md:flex items-center space-x-8">
+                        <button @click="showFeed('day')" 
+                            :class="currentView === 'feed' && currentFilter === 'day' ? 'text-meaning-creation font-semibold' : 'text-slate-600'"
+                            class="text-sm hover:text-meaning-creation transition-colors">
+                            <i class="fas fa-sun mr-1"></i> День
                         </button>
-                    </div>
-                    
-                    <div class="text-center pt-4">
-                        <button @click="authForm.isLogin = !authForm.isLogin"
-                            class="text-sm text-slate-500 hover:text-slate-700">
-                            <span x-text="authForm.isLogin 
-                                ? 'Нет аккаунта? Начать поиск' 
-                                : 'Уже есть аккаунт? Войти'">
-                            </span>
+                        <button @click="showFeed('week')" 
+                            :class="currentView === 'feed' && currentFilter === 'week' ? 'text-meaning-creation font-semibold' : 'text-slate-600'"
+                            class="text-sm hover:text-meaning-creation transition-colors">
+                            <i class="fas fa-calendar-week mr-1"></i> Неделя
                         </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Create Goal Modal -->
-    <div x-show="showCreateModal" x-cloak 
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm">
-        <div @click.away="showCreateModal = false" 
-            class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
-            
-            <div class="bg-gradient-to-r from-meaning-creation to-indigo-500 p-6">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-2xl font-bold text-white">Новый поиск смысла</h2>
-                    <button @click="showCreateModal = false" class="text-white/80 hover:text-white text-xl">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-                <p class="text-white/80 mt-2">Поделитесь тем, что наполняет вашу жизнь значением</p>
-            </div>
-            
-            <div class="p-6">
-                <div class="mb-6 p-4 bg-gradient-to-r from-amber-50 to-yellow-50 rounded-xl border border-amber-100">
-                    <div class="flex items-start space-x-3">
-                        <div class="text-amber-600 mt-1">
-                            <i class="fas fa-question-circle"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-amber-800 mb-1">Вопрос для рефлексии</p>
-                            <p class="text-amber-700" x-text="getRandomQuestion()"></p>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="mb-6">
-                    <label class="block text-sm font-medium text-slate-700 mb-3">Опишите ваш смысл</label>
-                    <textarea x-model="goalForm.text" rows="4"
-                        class="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none font-serif text-lg"
-                        placeholder="Например: Помочь сыну разобраться в себе, чтобы он нашел свой путь..."></textarea>
-                    <p class="text-xs text-slate-500 mt-2">Опишите цель так, чтобы другие почувствовали ее значимость</p>
-                </div>
-                
-                <div class="mb-8">
-                    <label class="block text-sm font-medium text-slate-700 mb-3">Тип смысла по Франклу</label>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        <template x-for="type in meaningTypes" :key="type.id">
-                            <button @click="goalForm.type = type.id"
-                                :class="goalForm.type === type.id 
-                                    ? `border-2 ${type.color === 'meaning-creation' ? 'border-indigo-500' : type.color === 'meaning-experience' ? 'border-emerald-500' : 'border-amber-500'} bg-white` 
-                                    : 'border border-stone-200 bg-stone-50 hover:bg-white'"
-                                class="p-4 rounded-xl text-left transition-all">
-                                <div class="flex items-center space-x-3 mb-2">
-                                    <div class="w-10 h-10 rounded-full flex items-center justify-center"
-                                        :class="{
-                                            'bg-indigo-100 text-indigo-600': type.color === 'meaning-creation',
-                                            'bg-emerald-100 text-emerald-600': type.color === 'meaning-experience',
-                                            'bg-amber-100 text-amber-600': type.color === 'meaning-attitude'
-                                        }">
-                                        <i class="fas" :class="`fa-${type.icon}`"></i>
-                                    </div>
-                                    <span class="font-semibold text-slate-800" x-text="type.label"></span>
+                        <button @click="showFeed('month')" 
+                            :class="currentView === 'feed' && currentFilter === 'month' ? 'text-meaning-creation font-semibold' : 'text-slate-600'"
+                            class="text-sm hover:text-meaning-creation transition-colors">
+                            <i class="fas fa-calendar-alt mr-1"></i> Месяц
+                        </button>
+                        <button @click="showProfile()" 
+                            :class="currentView === 'profile' ? 'text-meaning-creation font-semibold' : 'text-slate-600'"
+                            class="text-sm hover:text-meaning-creation transition-colors">
+                            <i class="fas fa-user mr-1"></i> Профиль
+                        </button>
+                    </nav>
+                    
+                    <div class="flex items-center space-x-4">
+                        <template x-if="!currentUser">
+                            <button @click="showAuthModal = true" 
+                                class="bg-meaning-creation text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-indigo-700 transition-smooth">
+                                <i class="fas fa-door-open mr-2"></i>Войти
+                            </button>
+                        </template>
+                        
+                        <template x-if="currentUser">
+                            <button @click="showCreateModal = true"
+                                class="bg-gradient-to-r from-meaning-creation to-indigo-500 text-white px-4 py-2 rounded-full text-sm font-medium hover:shadow-lg transition-smooth">
+                                <i class="fas fa-plus mr-2"></i>Новый смысл
+                            </button>
+                            
+                            <div class="relative" x-data="{ dropdownOpen: false }">
+                                <button @click="dropdownOpen = !dropdownOpen" 
+                                    class="w-10 h-10 rounded-full bg-gradient-to-br from-meaning-creation to-meaning-experience flex items-center justify-center text-white font-bold">
+                                    <span x-text="currentUser.name.charAt(0)"></span>
+                                </button>
+                                
+                                <div x-show="dropdownOpen" @click.away="dropdownOpen = false" 
+                                    class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-stone-200 py-2 z-50"
+                                    x-transition:enter="transition ease-out duration-200"
+                                    x-transition:enter-start="opacity-0 transform scale-95"
+                                    x-transition:enter-end="opacity-100 transform scale-100">
+                                    <button @click="showProfile(); dropdownOpen = false" class="w-full text-left px-4 py-2 hover:bg-stone-50 text-slate-700">
+                                        <i class="fas fa-user mr-2 text-sm"></i>Мой профиль
+                                    </button>
+                                    <button @click="showStats(); dropdownOpen = false" class="w-full text-left px-4 py-2 hover:bg-stone-50 text-slate-700">
+                                        <i class="fas fa-chart-line mr-2 text-sm"></i>Статистика
+                                    </button>
+                                    <hr class="my-1 border-stone-100">
+                                    <button @click="logout(); dropdownOpen = false" class="w-full text-left px-4 py-2 hover:bg-stone-50 text-red-600">
+                                        <i class="fas fa-sign-out-alt mr-2 text-sm"></i>Выйти
+                                    </button>
                                 </div>
-                                <p class="text-sm text-slate-600" x-text="type.description"></p>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="container mx-auto px-4 py-8">
+            <!-- Stats Dashboard -->
+            <div x-show="currentView === 'stats'" x-cloak class="max-w-6xl mx-auto">
+                <div class="bg-white rounded-2xl shadow-sm border border-stone-200 p-6 mb-8">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-6">Ваша экзистенциальная статистика</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-gradient-to-br from-indigo-50 to-white p-6 rounded-xl border border-indigo-100">
+                            <div class="text-4xl font-bold text-meaning-creation mb-2" x-text="userStats ? userStats.total : '0'"></div>
+                            <div class="text-lg font-semibold text-slate-800">Всего смыслов</div>
+                            <p class="text-slate-600 mt-2">Ваших поисков значения</p>
+                        </div>
+                        <div class="bg-gradient-to-br from-emerald-50 to-white p-6 rounded-xl border border-emerald-100">
+                            <div class="text-4xl font-bold text-meaning-experience mb-2" x-text="userStats ? userStats.totalVotes : '0'"></div>
+                            <div class="text-lg font-semibold text-slate-800">Откликов</div>
+                            <p class="text-slate-600 mt-2">Сколько раз ваши смыслы находили отклик</p>
+                        </div>
+                        <div class="bg-gradient-to-br from-amber-50 to-white p-6 rounded-xl border border-amber-100">
+                            <div class="text-4xl font-bold text-meaning-attitude mb-2" x-text="currentUser ? currentUser.subscriptions.length : '0'"></div>
+                            <div class="text-lg font-semibold text-slate-800">Подписок</div>
+                            <p class="text-slate-600 mt-2">Авторов, чьи поиски вам близки</p>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-8">
+                        <h3 class="text-lg font-semibold text-slate-800 mb-4">Распределение по типам</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <div class="flex justify-between text-sm text-slate-700 mb-1">
+                                    <span class="flex items-center">
+                                        <div class="w-3 h-3 rounded-full bg-indigo-500 mr-2"></div>
+                                        Созидание
+                                    </span>
+                                    <span x-text="userStats ? userStats.creation + ' (' + Math.round(userStats.creation/userStats.total*100) + '%)' : '0'"></span>
+                                </div>
+                                <div class="h-3 bg-stone-200 rounded-full overflow-hidden">
+                                    <div class="h-full bg-indigo-500 rounded-full" 
+                                         :style="`width: ${userStats ? Math.round(userStats.creation/userStats.total*100) : 0}%`"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-sm text-slate-700 mb-1">
+                                    <span class="flex items-center">
+                                        <div class="w-3 h-3 rounded-full bg-emerald-500 mr-2"></div>
+                                        Переживание
+                                    </span>
+                                    <span x-text="userStats ? userStats.experience + ' (' + Math.round(userStats.experience/userStats.total*100) + '%)' : '0'"></span>
+                                </div>
+                                <div class="h-3 bg-stone-200 rounded-full overflow-hidden">
+                                    <div class="h-full bg-emerald-500 rounded-full" 
+                                         :style="`width: ${userStats ? Math.round(userStats.experience/userStats.total*100) : 0}%`"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-sm text-slate-700 mb-1">
+                                    <span class="flex items-center">
+                                        <div class="w-3 h-3 rounded-full bg-amber-500 mr-2"></div>
+                                        Отношение
+                                    </span>
+                                    <span x-text="userStats ? userStats.attitude + ' (' + Math.round(userStats.attitude/userStats.total*100) + '%)' : '0'"></span>
+                                </div>
+                                <div class="h-3 bg-stone-200 rounded-full overflow-hidden">
+                                    <div class="h-full bg-amber-500 rounded-full" 
+                                         :style="`width: ${userStats ? Math.round(userStats.attitude/userStats.total*100) : 0}%`"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Profile View -->
+            <div x-show="currentView === 'profile'" x-cloak class="max-w-6xl mx-auto">
+                <div class="bg-white rounded-2xl shadow-sm border border-stone-200 p-6 mb-8">
+                    <div class="flex items-center justify-between mb-8">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-20 h-20 rounded-full bg-gradient-to-br from-meaning-creation to-meaning-experience flex items-center justify-center text-white text-2xl font-bold">
+                                <span x-text="currentUser ? currentUser.avatar : ''"></span>
+                            </div>
+                            <div>
+                                <h2 class="text-2xl font-bold text-slate-800" x-text="currentUser ? currentUser.name : ''"></h2>
+                                <p class="text-slate-600" x-text="currentUser ? currentUser.bio : 'Пользователь не найден'"></p>
+                                <div class="flex items-center space-x-4 mt-2 text-sm text-slate-500">
+                                    <span><i class="fas fa-envelope mr-1"></i> <span x-text="currentUser ? currentUser.email : ''"></span></span>
+                                    <span><i class="fas fa-users mr-1"></i> <span x-text="currentUser ? currentUser.subscriptions.length : '0'"></span> подписок</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button @click="showCreateModal = true"
+                            class="bg-gradient-to-r from-meaning-creation to-indigo-500 text-white px-6 py-3 rounded-full font-medium hover:shadow-lg transition-smooth">
+                            <i class="fas fa-plus mr-2"></i>Новый смысл
+                        </button>
+                    </div>
+                    
+                    <!-- Франкл Радар -->
+                    <div class="mb-8">
+                        <h3 class="text-lg font-semibold text-slate-800 mb-4">Ваш экзистенциальный баланс</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div class="bg-gradient-to-br from-stone-50 to-white rounded-xl p-6 border border-stone-200">
+                                <div class="radar-container" x-html="generateRadarChart()"></div>
+                            </div>
+                            
+                            <div>
+                                <div class="grid grid-cols-3 gap-4 mb-6">
+                                    <div class="bg-gradient-to-br from-indigo-50 to-white p-4 rounded-xl border border-indigo-100">
+                                        <div class="text-3xl font-bold text-meaning-creation mb-1" 
+                                            x-text="userStats ? userStats.creation : '0'"></div>
+                                        <div class="text-sm font-medium text-slate-700">Созидание</div>
+                                        <p class="text-xs text-slate-500 mt-1">Что я даю миру</p>
+                                    </div>
+                                    <div class="bg-gradient-to-br from-emerald-50 to-white p-4 rounded-xl border border-emerald-100">
+                                        <div class="text-3xl font-bold text-meaning-experience mb-1"
+                                            x-text="userStats ? userStats.experience : '0'"></div>
+                                        <div class="text-sm font-medium text-slate-700">Переживание</div>
+                                        <p class="text-xs text-slate-500 mt-1">Что я беру от мира</p>
+                                    </div>
+                                    <div class="bg-gradient-to-br from-amber-50 to-white p-4 rounded-xl border border-amber-100">
+                                        <div class="text-3xl font-bold text-meaning-attitude mb-1"
+                                            x-text="userStats ? userStats.attitude : '0'"></div>
+                                        <div class="text-sm font-medium text-slate-700">Отношение</div>
+                                        <p class="text-xs text-slate-500 mt-1">Как я отношусь к судьбе</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="space-y-4">
+                                    <div>
+                                        <div class="flex justify-between text-sm text-slate-600 mb-1">
+                                            <span>Экзистенциальная активность</span>
+                                            <span x-text="userStats ? userStats.total : '0'"></span>
+                                        </div>
+                                        <div class="h-2 bg-stone-200 rounded-full overflow-hidden">
+                                            <div class="h-full bg-gradient-to-r from-meaning-creation to-indigo-500 rounded-full"
+                                                :style="`width: ${userStats ? Math.min(userStats.total * 10, 100) : 0}%`"></div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div>
+                                        <div class="flex justify-between text-sm text-slate-600 mb-1">
+                                            <span>Отклики других</span>
+                                            <span x-text="userStats ? userStats.totalVotes : '0'"></span>
+                                        </div>
+                                        <div class="h-2 bg-stone-200 rounded-full overflow-hidden">
+                                            <div class="h-full bg-gradient-to-r from-meaning-experience to-emerald-500 rounded-full"
+                                                :style="`width: ${userStats ? Math.min(userStats.totalVotes * 2, 100) : 0}%`"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Подписки -->
+                    <div>
+                        <h3 class="text-lg font-semibold text-slate-800 mb-4">Ваши подписки</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <template x-for="subscriptionId in currentUser ? currentUser.subscriptions : []" :key="subscriptionId">
+                                <div class="bg-white border border-stone-200 rounded-xl p-4 hover:shadow-md transition-shadow">
+                                    <div class="flex items-center space-x-3 mb-3">
+                                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center text-indigo-600 font-bold"
+                                             x-text="getUserById(subscriptionId) ? getUserById(subscriptionId).avatar : ''">
+                                        </div>
+                                        <div>
+                                            <h4 class="font-semibold text-slate-800" 
+                                                x-text="getUserById(subscriptionId) ? getUserById(subscriptionId).name : ''"></h4>
+                                            <p class="text-xs text-slate-500">Подписан</p>
+                                        </div>
+                                    </div>
+                                    <button @click="subscribeToUser(subscriptionId)"
+                                        class="w-full text-sm text-indigo-600 hover:text-indigo-800 font-medium">
+                                        <i class="fas fa-user-minus mr-1"></i> Отписаться
+                                    </button>
+                                </div>
+                            </template>
+                            
+                            <div x-show="!currentUser || currentUser.subscriptions.length === 0" class="col-span-full text-center py-8">
+                                <div class="text-4xl text-stone-300 mb-3">
+                                    <i class="fas fa-users-slash"></i>
+                                </div>
+                                <p class="text-stone-500">Вы еще ни на кого не подписаны</p>
+                                <p class="text-sm text-stone-400 mt-1">Найдите авторов, чьи смыслы вам откликаются</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- User's Goals -->
+                <div class="bg-white rounded-2xl shadow-sm border border-stone-200 p-6">
+                    <h3 class="text-lg font-semibold text-slate-800 mb-4">Ваши смыслы</h3>
+                    <div class="space-y-4">
+                        <template x-for="goal in getUserGoals()" :key="goal.id">
+                            <div class="border border-stone-200 rounded-xl p-4 hover:bg-stone-50 transition-colors">
+                                <div class="flex justify-between items-start mb-2">
+                                    <div class="flex items-center space-x-2">
+                                        <span class="text-xs px-2 py-1 rounded-full" 
+                                            :class="{
+                                                'bg-indigo-100 text-indigo-600': goal.type === 'creation',
+                                                'bg-emerald-100 text-emerald-600': goal.type === 'experience',
+                                                'bg-amber-100 text-amber-600': goal.type === 'attitude'
+                                            }"
+                                            x-text="getTypeInfo(goal.type).label">
+                                        </span>
+                                        <span class="text-sm text-slate-500" x-text="formatDate(goal.createdAt)"></span>
+                                    </div>
+                                    <div class="text-sm text-slate-600">
+                                        <i class="fas fa-heart mr-1 text-red-400"></i>
+                                        <span x-text="goal.votes.length"></span>
+                                    </div>
+                                </div>
+                                <p class="text-slate-800" x-text="goal.text"></p>
+                            </div>
+                        </template>
+                        
+                        <div x-show="getUserGoals().length === 0" class="text-center py-8">
+                            <div class="text-4xl text-stone-300 mb-3">
+                                <i class="fas fa-search"></i>
+                            </div>
+                            <p class="text-stone-500">Вы еще не опубликовали ни одного смысла</p>
+                            <button @click="showCreateModal = true" class="mt-4 text-indigo-600 hover:text-indigo-800 font-medium">
+                                <i class="fas fa-plus mr-1"></i> Создать первый смысл
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Feed View -->
+            <div x-show="currentView === 'feed'" class="max-w-3xl mx-auto">
+                <!-- Filters -->
+                <div class="flex flex-wrap gap-4 mb-8">
+                    <div class="flex bg-white rounded-xl border border-stone-200 p-1">
+                        <template x-for="filter in timeFilters" :key="filter.id">
+                            <button @click="currentFilter = filter.id"
+                                :class="currentFilter === filter.id 
+                                    ? 'bg-gradient-to-r from-meaning-creation/10 to-indigo-100 text-meaning-creation' 
+                                    : 'text-slate-600 hover:text-slate-800'"
+                                class="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                                x-text="filter.label">
+                            </button>
+                        </template>
+                    </div>
+                    
+                    <div class="flex bg-white rounded-xl border border-stone-200 p-1">
+                        <button @click="typeFilter = 'all'"
+                            :class="typeFilter === 'all' ? 'bg-stone-100 text-slate-800' : 'text-slate-600 hover:text-slate-800'"
+                            class="px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                            Все типы
+                        </button>
+                        <template x-for="type in meaningTypes" :key="type.id">
+                            <button @click="typeFilter = type.id"
+                                :class="typeFilter === type.id 
+                                    ? `bg-${type.color}/10 text-${type.color}` 
+                                    : 'text-slate-600 hover:text-slate-800'"
+                                class="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                                x-text="type.label">
                             </button>
                         </template>
                     </div>
                 </div>
                 
-                <div class="mb-8">
-                    <label class="block text-sm font-medium text-slate-700 mb-3">Ключевые слова (опционально)</label>
-                    <div class="flex flex-wrap gap-2 mb-3">
-                        <template x-for="tag in goalForm.tags" :key="tag">
-                            <span class="inline-flex items-center px-3 py-1.5 bg-indigo-100 text-indigo-700 rounded-full text-sm">
-                                <span x-text="tag"></span>
-                                <button @click="goalForm.tags = goalForm.tags.filter(t => t !== tag)" 
-                                    class="ml-2 text-indigo-500 hover:text-indigo-700">
-                                    <i class="fas fa-times text-xs"></i>
-                                </button>
-                            </span>
-                        </template>
-                    </div>
-                    <div class="flex">
-                        <input type="text" x-model="newTag" @keydown.enter="addTag($event)"
-                            class="flex-1 px-4 py-2 bg-stone-50 border border-stone-200 rounded-l-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
-                            placeholder="Добавить ключевое слово">
-                        <button @click="addTag()" 
-                            class="px-4 bg-stone-100 border border-stone-200 border-l-0 rounded-r-xl text-slate-600 hover:bg-stone-200">
-                            <i class="fas fa-plus"></i>
+                <!-- Feed -->
+                <div class="space-y-6" id="goals-feed">
+                    <template x-for="goal in filteredGoals" :key="goal.id">
+                        <div class="bg-white rounded-2xl border border-stone-200 meaning-shadow hover:shadow-lg transition-all duration-300 overflow-hidden">
+                            
+                            <div x-show="goal.isRecommended" 
+                                class="bg-gradient-to-r from-amber-50 to-yellow-50 border-b border-amber-100 px-4 py-2">
+                                <div class="flex items-center text-amber-700 text-sm font-medium">
+                                    <i class="fas fa-star mr-2 text-xs"></i>
+                                    <span>Вам близко по духу</span>
+                                </div>
+                            </div>
+                            
+                            <div class="p-6">
+                                <!-- Header -->
+                                <div class="flex items-start justify-between mb-4">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center text-indigo-600 font-bold text-sm"
+                                            x-text="goal.author.avatar">
+                                        </div>
+                                        <div>
+                                            <div class="flex items-center space-x-2">
+                                                <h3 class="font-semibold text-slate-800" x-text="goal.author.name"></h3>
+                                                <span class="text-xs px-2 py-1 rounded-full" 
+                                                    :class="{
+                                                        'bg-indigo-100 text-indigo-600': goal.type === 'creation',
+                                                        'bg-emerald-100 text-emerald-600': goal.type === 'experience',
+                                                        'bg-amber-100 text-amber-600': goal.type === 'attitude'
+                                                    }">
+                                                    <i class="fas mr-1" :class="{
+                                                        'fa-hands-helping': goal.type === 'creation',
+                                                        'fa-heart': goal.type === 'experience',
+                                                        'fa-shield-alt': goal.type === 'attitude'
+                                                    }"></i>
+                                                    <span x-text="getTypeInfo(goal.type).label"></span>
+                                                </span>
+                                            </div>
+                                            <p class="text-xs text-slate-500" x-text="goal.formattedDate"></p>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Subscribe Button -->
+                                    <button x-show="currentUser && currentUser.id !== goal.author.id"
+                                        @click="subscribeToUser(goal.author.id)"
+                                        :class="goal.isSubscribed 
+                                            ? 'bg-indigo-50 text-indigo-600 border border-indigo-200' 
+                                            : 'bg-stone-50 text-slate-600 hover:bg-stone-100'"
+                                        class="text-xs font-medium px-3 py-1.5 rounded-full transition-colors">
+                                        <template x-if="goal.isSubscribed">
+                                            <span class="flex items-center">
+                                                <i class="fas fa-user-check mr-1"></i>
+                                                Подписан
+                                            </span>
+                                        </template>
+                                        <template x-if="!goal.isSubscribed">
+                                            <span class="flex items-center">
+                                                <i class="fas fa-user-plus mr-1"></i>
+                                                Подписаться
+                                            </span>
+                                        </template>
+                                    </button>
+                                </div>
+                                
+                                <!-- Goal Text -->
+                                <blockquote class="font-serif text-xl text-slate-800 leading-relaxed mb-6 border-l-4 border-meaning-creation pl-4 py-1">
+                                    «<span x-text="goal.text"></span>»
+                                </blockquote>
+                                
+                                <!-- Tags -->
+                                <div class="flex flex-wrap gap-2 mb-6">
+                                    <template x-for="tag in goal.tags" :key="tag">
+                                        <span class="text-xs px-2 py-1 bg-stone-100 text-stone-600 rounded-full">
+                                            #<span x-text="tag"></span>
+                                        </span>
+                                    </template>
+                                </div>
+                                
+                                <!-- Footer -->
+                                <div class="flex items-center justify-between pt-4 border-t border-stone-100">
+                                    <!-- Vote Button -->
+                                    <button @click="voteGoal(goal.id)"
+                                        :class="goal.hasVoted 
+                                            ? 'bg-gradient-to-r from-amber-50 to-yellow-50 border border-amber-200 text-amber-600' 
+                                            : 'bg-stone-50 text-slate-600 hover:bg-stone-100'"
+                                        class="flex items-center space-x-3 px-4 py-2.5 rounded-xl transition-all duration-300">
+                                        <div class="text-lg">
+                                            <template x-if="goal.hasVoted">
+                                                <i class="fas fa-sparkles text-amber-500"></i>
+                                            </template>
+                                            <template x-if="!goal.hasVoted">
+                                                <i class="far fa-star"></i>
+                                            </template>
+                                        </div>
+                                        <div class="text-left">
+                                            <div class="font-bold text-lg" x-text="goal.voteCount"></div>
+                                            <div class="text-xs" x-text="goal.hasVoted ? 'Откликается' : 'Найти смысл'"></div>
+                                        </div>
+                                    </button>
+                                    
+                                    <!-- Stats -->
+                                    <div class="flex items-center space-x-4 text-sm text-slate-500">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-eye mr-1"></i>
+                                            <span x-text="Math.floor(goal.voteCount * 2.5)"></span>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <i class="fas fa-share-alt mr-1"></i>
+                                            <span x-text="Math.floor(goal.voteCount / 3)"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    
+                    <!-- Empty State -->
+                    <div x-show="filteredGoals.length === 0" class="text-center py-12">
+                        <div class="text-5xl mb-4 text-stone-300">
+                            <i class="fas fa-binoculars"></i>
+                        </div>
+                        <h3 class="text-xl font-semibold text-stone-500 mb-2">Смыслы не найдены</h3>
+                        <p class="text-stone-400 mb-6">Будьте первым, кто поделится своим поиском смысла</p>
+                        <button @click="showCreateModal = true" 
+                            class="bg-gradient-to-r from-meaning-creation to-indigo-500 text-white px-6 py-3 rounded-full font-medium hover:shadow-lg transition-smooth">
+                            <i class="fas fa-plus mr-2"></i>Создать первый смысл
                         </button>
                     </div>
                 </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="mt-16 border-t border-stone-200 bg-white/50">
+            <div class="container mx-auto px-4 py-8">
+                <div class="flex flex-col md:flex-row justify-between items-center">
+                    <div class="mb-4 md:mb-0">
+                        <div class="flex items-center space-x-2">
+                            <div class="text-2xl">
+                                <i class="fas fa-compass text-meaning-creation"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800">Goal<span class="font-light text-slate-500">Finder</span></h3>
+                                <p class="text-xs text-slate-500">Поиск смыслов по Виктору Франклу</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center md:text-right">
+                        <p class="text-sm text-slate-600 mb-2">
+                            «Между стимулом и реакцией есть пространство.<br>
+                            В этом пространстве — наша свобода выбора.»<br>
+                            <span class="text-slate-500">— Виктор Франкл</span>
+                        </p>
+                        <div class="text-xs text-slate-500">
+                            <span id="current-year">2024</span> · Экзистенциальный поиск
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </footer>
+
+        <!-- Auth Modal -->
+        <div x-show="showAuthModal" x-cloak 
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm">
+            <div @click.away="showAuthModal = false" 
+                class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
                 
-                <div class="flex space-x-3">
-                    <button @click="createGoal()"
-                        class="flex-1 bg-gradient-to-r from-meaning-creation to-indigo-500 text-white py-3.5 rounded-xl font-bold hover:shadow-lg transition-all">
-                        <i class="fas fa-paper-plane mr-2"></i>Опубликовать смысл
-                    </button>
-                    <button @click="showCreateModal = false"
-                        class="px-6 py-3.5 text-slate-500 hover:text-slate-700 font-medium">
-                        Отмена
-                    </button>
+                <div class="bg-gradient-to-r from-meaning-creation to-indigo-500 p-6">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-2xl font-bold text-white">
+                            <span x-text="authForm.isLogin ? 'Вход в поиск' : 'Начать поиск'"></span>
+                        </h2>
+                        <button @click="showAuthModal = false" class="text-white/80 hover:text-white text-xl">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <p class="text-white/80 mt-2" x-text="authForm.isLogin 
+                        ? 'Вернитесь к вашему поиску смыслов' 
+                        : 'Присоединитесь к сообществу искателей'">
+                    </p>
+                </div>
+                
+                <div class="p-6">
+                    <div class="space-y-4">
+                        <template x-if="!authForm.isLogin">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Ваше имя</label>
+                                <input type="text" x-model="authForm.name"
+                                    class="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                                    placeholder="Как к вам обращаться?">
+                            </div>
+                        </template>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+                            <input type="email" x-model="authForm.email"
+                                class="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                                placeholder="ваш@email.com">
+                        </div>
+                        
+                        <div class="pt-4">
+                            <button @click="authForm.isLogin ? login() : register()"
+                                class="w-full bg-gradient-to-r from-meaning-creation to-indigo-500 text-white py-3.5 rounded-xl font-bold hover:shadow-lg transition-all">
+                                <span x-text="authForm.isLogin ? 'Войти' : 'Создать аккаунт'"></span>
+                            </button>
+                        </div>
+                        
+                        <div class="text-center pt-4">
+                            <button @click="authForm.isLogin = !authForm.isLogin"
+                                class="text-sm text-slate-500 hover:text-slate-700">
+                                <span x-text="authForm.isLogin 
+                                    ? 'Нет аккаунта? Начать поиск' 
+                                    : 'Уже есть аккаунт? Войти'">
+                                </span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- Welcome Modal -->
-    <div x-data="{ showWelcome: !localStorage.getItem('goalFinder_welcomeSeen') }" 
-         x-show="showWelcome" x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm">
-        <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-fade-in">
-            <div class="bg-gradient-to-r from-meaning-creation via-purple-500 to-indigo-600 p-8 text-white text-center">
-                <div class="text-5xl mb-4">
-                    <i class="fas fa-search animate-float"></i>
-                </div>
-                <h2 class="text-2xl font-bold mb-2">Добро пожаловать в поиск смыслов</h2>
-                <p class="text-white/90">Присоединяйтесь к сообществу искателей смысла по Франклу</p>
-            </div>
-            
-            <div class="p-6">
-                <div class="space-y-4">
-                    <div class="flex items-start space-x-3">
-                        <div class="text-meaning-creation mt-1">
-                            <i class="fas fa-hands-helping"></i>
-                        </div>
-                        <div>
-                            <h4 class="font-semibold text-slate-800">Три пути смысла</h4>
-                            <p class="text-sm text-slate-600">Созидание · Переживание · Отношение</p>
-                        </div>
+        <!-- Create Goal Modal -->
+        <div x-show="showCreateModal" x-cloak 
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm">
+            <div @click.away="showCreateModal = false" 
+                class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
+                
+                <div class="bg-gradient-to-r from-meaning-creation to-indigo-500 p-6">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-2xl font-bold text-white">Новый поиск смысла</h2>
+                        <button @click="showCreateModal = false" class="text-white/80 hover:text-white text-xl">
+                            <i class="fas fa-times"></i>
+                        </button>
                     </div>
-                    
-                    <div class="flex items-start space-x-3">
-                        <div class="text-meaning-experience mt-1">
-                            <i class="fas fa-heart"></i>
-                        </div>
-                        <div>
-                            <h4 class="font-semibold text-slate-800">Голосуйте сердцем</h4>
-                            <p class="text-sm text-slate-600">Находите смыслы, которые откликаются в душе</p>
-                        </div>
-                    </div>
-                    
-                    <div class="flex items-start space-x-3">
-                        <div class="text-meaning-attitude mt-1">
-                            <i class="fas fa-shield-alt"></i>
-                        </div>
-                        <div>
-                            <h4 class="font-semibold text-slate-800">Ваш экзистенциальный профиль</h4>
-                            <p class="text-sm text-slate-600">Отслеживайте баланс ваших поисков</p>
-                        </div>
-                    </div>
+                    <p class="text-white/80 mt-2">Поделитесь тем, что наполняет вашу жизнь значением</p>
                 </div>
                 
-                <div class="mt-8">
-                    <button @click="showWelcome = false; localStorage.setItem('goalFinder_welcomeSeen', 'true')"
-                        class="w-full bg-gradient-to-r from-meaning-creation to-indigo-500 text-white py-3.5 rounded-xl font-bold hover:shadow-lg transition-all">
-                        Начать поиск
-                    </button>
+                <div class="p-6">
+                    <div class="mb-6 p-4 bg-gradient-to-r from-amber-50 to-yellow-50 rounded-xl border border-amber-100">
+                        <div class="flex items-start space-x-3">
+                            <div class="text-amber-600 mt-1">
+                                <i class="fas fa-question-circle"></i>
+                            </div>
+                            <div>
+                                <p class="font-medium text-amber-800 mb-1">Вопрос для рефлексии</p>
+                                <p class="text-amber-700" x-text="getRandomQuestion()"></p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-slate-700 mb-3">Опишите ваш смысл</label>
+                        <textarea x-model="goalForm.text" rows="4"
+                            class="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none font-serif text-lg"
+                            placeholder="Например: Помочь сыну разобраться в себе, чтобы он нашел свой путь..."></textarea>
+                        <p class="text-xs text-slate-500 mt-2">Опишите цель так, чтобы другие почувствовали ее значимость</p>
+                    </div>
+                    
+                    <div class="mb-8">
+                        <label class="block text-sm font-medium text-slate-700 mb-3">Тип смысла по Франклу</label>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <template x-for="type in meaningTypes" :key="type.id">
+                                <button @click="goalForm.type = type.id"
+                                    :class="goalForm.type === type.id 
+                                        ? `border-2 ${type.color === 'meaning-creation' ? 'border-indigo-500' : type.color === 'meaning-experience' ? 'border-emerald-500' : 'border-amber-500'} bg-white` 
+                                        : 'border border-stone-200 bg-stone-50 hover:bg-white'"
+                                    class="p-4 rounded-xl text-left transition-all">
+                                    <div class="flex items-center space-x-3 mb-2">
+                                        <div class="w-10 h-10 rounded-full flex items-center justify-center"
+                                            :class="{
+                                                'bg-indigo-100 text-indigo-600': type.color === 'meaning-creation',
+                                                'bg-emerald-100 text-emerald-600': type.color === 'meaning-experience',
+                                                'bg-amber-100 text-amber-600': type.color === 'meaning-attitude'
+                                            }">
+                                            <i class="fas" :class="`fa-${type.icon}`"></i>
+                                        </div>
+                                        <span class="font-semibold text-slate-800" x-text="type.label"></span>
+                                    </div>
+                                    <p class="text-sm text-slate-600" x-text="type.description"></p>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-8">
+                        <label class="block text-sm font-medium text-slate-700 mb-3">Ключевые слова (опционально)</label>
+                        <div class="flex flex-wrap gap-2 mb-3">
+                            <template x-for="tag in goalForm.tags" :key="tag">
+                                <span class="inline-flex items-center px-3 py-1.5 bg-indigo-100 text-indigo-700 rounded-full text-sm">
+                                    <span x-text="tag"></span>
+                                    <button @click="goalForm.tags = goalForm.tags.filter(t => t !== tag)" 
+                                        class="ml-2 text-indigo-500 hover:text-indigo-700">
+                                        <i class="fas fa-times text-xs"></i>
+                                    </button>
+                                </span>
+                            </template>
+                        </div>
+                        <div class="flex">
+                            <input type="text" x-model="newTag" @keydown.enter="addTag($event)"
+                                class="flex-1 px-4 py-2 bg-stone-50 border border-stone-200 rounded-l-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                                placeholder="Добавить ключевое слово">
+                            <button @click="addTag()" 
+                                class="px-4 bg-stone-100 border border-stone-200 border-l-0 rounded-r-xl text-slate-600 hover:bg-stone-200">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="flex space-x-3">
+                        <button @click="createGoal()"
+                            class="flex-1 bg-gradient-to-r from-meaning-creation to-indigo-500 text-white py-3.5 rounded-xl font-bold hover:shadow-lg transition-all">
+                            <i class="fas fa-paper-plane mr-2"></i>Опубликовать смысл
+                        </button>
+                        <button @click="showCreateModal = false"
+                            class="px-6 py-3.5 text-slate-500 hover:text-slate-700 font-medium">
+                            Отмена
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Welcome Modal -->
+        <div x-data="{ showWelcome: !localStorage.getItem('goalFinder_welcomeSeen') }" x-init="setTimeout(() => { if(!localStorage.getItem('goalFinder_welcomeSeen')) showWelcome = true }, 500)"
+             x-show="showWelcome" x-cloak
+             class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm">
+            <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-fade-in">
+                <div class="bg-gradient-to-r from-meaning-creation via-purple-500 to-indigo-600 p-8 text-white text-center">
+                    <div class="text-5xl mb-4">
+                        <i class="fas fa-search animate-float"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold mb-2">Добро пожаловать в поиск смыслов</h2>
+                    <p class="text-white/90">Присоединяйтесь к сообществу искателей смысла по Франклу</p>
+                </div>
+                
+                <div class="p-6">
+                    <div class="space-y-4">
+                        <div class="flex items-start space-x-3">
+                            <div class="text-meaning-creation mt-1">
+                                <i class="fas fa-hands-helping"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-slate-800">Три пути смысла</h4>
+                                <p class="text-sm text-slate-600">Созидание · Переживание · Отношение</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start space-x-3">
+                            <div class="text-meaning-experience mt-1">
+                                <i class="fas fa-heart"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-slate-800">Голосуйте сердцем</h4>
+                                <p class="text-sm text-slate-600">Находите смыслы, которые откликаются в душе</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start space-x-3">
+                            <div class="text-meaning-attitude mt-1">
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-slate-800">Ваш экзистенциальный профиль</h4>
+                                <p class="text-sm text-slate-600">Отслеживайте баланс ваших поисков</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-8">
+                        <button @click="showWelcome = false; localStorage.setItem('goalFinder_welcomeSeen', 'true')"
+                            class="w-full bg-gradient-to-r from-meaning-creation to-indigo-500 text-white py-3.5 rounded-xl font-bold hover:shadow-lg transition-all">
+                            Начать поиск
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
     <script>
-        document.addEventListener('alpine:init', () => {
-            Alpine.store('goals', {
+        function goalFinderApp() {
+            return {
+                // State
+                currentView: 'feed',
+                currentFilter: 'week',
+                typeFilter: 'all',
+                showAuthModal: false,
+                showCreateModal: false,
+                authForm: { email: '', name: '', isLogin: true },
+                goalForm: { text: '', type: 'creation', tags: [] },
+                newTag: '',
+                
+                // Data storage
                 goals: [],
                 users: [],
                 currentUser: null,
                 
+                // Constants
+                timeFilters: [
+                    { id: 'day', label: 'День', icon: 'sun' },
+                    { id: 'week', label: 'Неделя', icon: 'calendar-week' },
+                    { id: 'month', label: 'Месяц', icon: 'calendar-alt' },
+                    { id: 'year', label: 'Год', icon: 'calendar' }
+                ],
+                
+                meaningTypes: [
+                    { id: 'creation', label: 'Созидание', color: 'meaning-creation', icon: 'hands-helping', description: 'Что я даю миру' },
+                    { id: 'experience', label: 'Переживание', color: 'meaning-experience', icon: 'heart', description: 'Что я беру от мира' },
+                    { id: 'attitude', label: 'Отношение', color: 'meaning-attitude', icon: 'shield-alt', description: 'Как я отношусь к судьбе' }
+                ],
+                
+                provokingQuestions: [
+                    'Кому, кроме вас, это принесет пользу?',
+                    'Какую ценность вы реализуете этим действием?',
+                    'Что это изменит в вашем внутреннем мире?',
+                    'Как это поможет вам стать тем, кем вы хотите быть?',
+                    'Что это говорит о ваших глубинных ценностях?'
+                ],
+                
+                // Computed properties
+                get filteredGoals() {
+                    let filtered = this.goals;
+                    
+                    // Filter by time
+                    const now = Date.now();
+                    const dayAgo = now - 86400000;
+                    const weekAgo = now - 604800000;
+                    const monthAgo = now - 2592000000;
+                    
+                    if (this.currentFilter === 'day') {
+                        filtered = filtered.filter(g => g.createdAt >= dayAgo);
+                    } else if (this.currentFilter === 'week') {
+                        filtered = filtered.filter(g => g.createdAt >= weekAgo);
+                    } else if (this.currentFilter === 'month') {
+                        filtered = filtered.filter(g => g.createdAt >= monthAgo);
+                    }
+                    
+                    // Filter by type
+                    if (this.typeFilter !== 'all') {
+                        filtered = filtered.filter(g => g.type === this.typeFilter);
+                    }
+                    
+                    // Sort by votes and add computed properties
+                    return filtered
+                        .sort((a, b) => b.votes.length - a.votes.length)
+                        .map(goal => {
+                            const author = this.getUserById(goal.authorId);
+                            return {
+                                ...goal,
+                                author: author || { name: 'Неизвестный', avatar: '?' },
+                                isSubscribed: this.currentUser?.subscriptions?.includes(author?.id) || false,
+                                hasVoted: this.currentUser ? goal.votes.includes(this.currentUser.id) : false,
+                                voteCount: goal.votes.length,
+                                formattedDate: this.formatDate(goal.createdAt)
+                            };
+                        });
+                },
+                
+                get userStats() {
+                    if (!this.currentUser) return null;
+                    
+                    const userGoals = this.goals.filter(g => g.authorId === this.currentUser.id);
+                    const stats = {
+                        total: userGoals.length,
+                        creation: userGoals.filter(g => g.type === 'creation').length,
+                        experience: userGoals.filter(g => g.type === 'experience').length,
+                        attitude: userGoals.filter(g => g.type === 'attitude').length,
+                        totalVotes: userGoals.reduce((sum, g) => sum + g.votes.length, 0)
+                    };
+                    
+                    return stats;
+                },
+                
+                // Methods
                 init() {
                     this.loadFromStorage();
                     if (this.goals.length === 0) {
                         this.loadDemoData();
                     }
+                    document.getElementById('current-year').textContent = new Date().getFullYear();
                 },
                 
                 loadFromStorage() {
@@ -808,10 +915,13 @@
                 saveToStorage() {
                     localStorage.setItem('goalFinder_goals', JSON.stringify(this.goals));
                     localStorage.setItem('goalFinder_users', JSON.stringify(this.users));
-                    localStorage.setItem('goalFinder_currentUser', JSON.stringify(this.currentUser));
+                    if (this.currentUser) {
+                        localStorage.setItem('goalFinder_currentUser', JSON.stringify(this.currentUser));
+                    }
                 },
                 
                 loadDemoData() {
+                    // Demo users
                     this.users = [
                         {
                             id: 1,
@@ -842,6 +952,7 @@
                         }
                     ];
                     
+                    // Demo goals
                     this.goals = [
                         {
                             id: 1,
@@ -903,192 +1014,6 @@
                     this.saveToStorage();
                 },
                 
-                addGoal(goal) {
-                    const newGoal = {
-                        id: Date.now(),
-                        authorId: this.currentUser.id,
-                        text: goal.text,
-                        type: goal.type,
-                        votes: [],
-                        period: 'day',
-                        tags: goal.tags || [],
-                        createdAt: Date.now(),
-                        isRecommended: Math.random() > 0.7
-                    };
-                    
-                    this.goals.unshift(newGoal);
-                    this.saveToStorage();
-                    return newGoal;
-                },
-                
-                voteGoal(goalId) {
-                    const goal = this.goals.find(g => g.id === goalId);
-                    if (!goal || !this.currentUser) return false;
-                    
-                    const userIndex = goal.votes.indexOf(this.currentUser.id);
-                    if (userIndex === -1) {
-                        goal.votes.push(this.currentUser.id);
-                    } else {
-                        goal.votes.splice(userIndex, 1);
-                    }
-                    
-                    this.saveToStorage();
-                    return true;
-                },
-                
-                subscribeToUser(userId) {
-                    if (!this.currentUser) return false;
-                    
-                    const userIndex = this.currentUser.subscriptions.indexOf(userId);
-                    if (userIndex === -1) {
-                        this.currentUser.subscriptions.push(userId);
-                    } else {
-                        this.currentUser.subscriptions.splice(userIndex, 1);
-                    }
-                    
-                    this.saveToStorage();
-                    return true;
-                },
-                
-                registerUser(userData) {
-                    const newUser = {
-                        id: Date.now(),
-                        name: userData.name,
-                        email: userData.email,
-                        avatar: userData.name.split(' ').map(n => n[0]).join(''),
-                        bio: '',
-                        subscriptions: [],
-                        stats: { creation: 0, experience: 0, attitude: 0 }
-                    };
-                    
-                    this.users.push(newUser);
-                    this.currentUser = newUser;
-                    this.saveToStorage();
-                    return newUser;
-                },
-                
-                loginUser(email) {
-                    const user = this.users.find(u => u.email === email);
-                    if (user) {
-                        this.currentUser = user;
-                        this.saveToStorage();
-                    }
-                    return user;
-                },
-                
-                logout() {
-                    this.currentUser = null;
-                    this.saveToStorage();
-                },
-                
-                getUserById(id) {
-                    return this.users.find(u => u.id === id);
-                },
-                
-                getFilteredGoals(filter, type) {
-                    let filtered = this.goals;
-                    
-                    const now = Date.now();
-                    const dayAgo = now - 86400000;
-                    const weekAgo = now - 604800000;
-                    const monthAgo = now - 2592000000;
-                    
-                    if (filter === 'day') {
-                        filtered = filtered.filter(g => g.createdAt >= dayAgo);
-                    } else if (filter === 'week') {
-                        filtered = filtered.filter(g => g.createdAt >= weekAgo);
-                    } else if (filter === 'month') {
-                        filtered = filtered.filter(g => g.createdAt >= monthAgo);
-                    }
-                    
-                    if (type !== 'all') {
-                        filtered = filtered.filter(g => g.type === type);
-                    }
-                    
-                    return filtered.sort((a, b) => b.votes.length - a.votes.length);
-                }
-            });
-        });
-
-        function app() {
-            return {
-                currentView: 'feed',
-                currentFilter: 'week',
-                typeFilter: 'all',
-                showAuthModal: false,
-                showCreateModal: false,
-                authForm: { email: '', name: '', isLogin: true },
-                goalForm: { text: '', type: 'creation', tags: [] },
-                newTag: '',
-                
-                timeFilters: [
-                    { id: 'day', label: 'День', icon: 'sun' },
-                    { id: 'week', label: 'Неделя', icon: 'calendar-week' },
-                    { id: 'month', label: 'Месяц', icon: 'calendar-alt' },
-                    { id: 'year', label: 'Год', icon: 'calendar' }
-                ],
-                
-                meaningTypes: [
-                    { id: 'creation', label: 'Созидание', color: 'meaning-creation', icon: 'hands-helping', description: 'Что я даю миру' },
-                    { id: 'experience', label: 'Переживание', color: 'meaning-experience', icon: 'heart', description: 'Что я беру от мира' },
-                    { id: 'attitude', label: 'Отношение', color: 'meaning-attitude', icon: 'shield-alt', description: 'Как я отношусь к судьбе' }
-                ],
-                
-                provokingQuestions: [
-                    'Кому, кроме вас, это принесет пользу?',
-                    'Какую ценность вы реализуете этим действием?',
-                    'Что это изменит в вашем внутреннем мире?',
-                    'Как это поможет вам стать тем, кем вы хотите быть?',
-                    'Что это говорит о ваших глубинных ценностях?'
-                ],
-                
-                get currentUser() {
-                    return Alpine.store('goals').currentUser;
-                },
-                
-                get filteredGoals() {
-                    const store = Alpine.store('goals');
-                    const goals = store.getFilteredGoals(this.currentFilter, this.typeFilter);
-                    
-                    return goals.map(goal => {
-                        const author = store.getUserById(goal.authorId);
-                        return {
-                            ...goal,
-                            author,
-                            isSubscribed: this.currentUser?.subscriptions?.includes(author?.id) || false,
-                            hasVoted: goal.votes.includes(this.currentUser?.id),
-                            voteCount: goal.votes.length,
-                            formattedDate: this.formatDate(goal.createdAt)
-                        };
-                    });
-                },
-                
-                get userStats() {
-                    if (!this.currentUser) return null;
-                    
-                    const userGoals = Alpine.store('goals').goals.filter(g => g.authorId === this.currentUser.id);
-                    const stats = {
-                        total: userGoals.length,
-                        creation: userGoals.filter(g => g.type === 'creation').length,
-                        experience: userGoals.filter(g => g.type === 'experience').length,
-                        attitude: userGoals.filter(g => g.type === 'attitude').length,
-                        totalVotes: userGoals.reduce((sum, g) => sum + g.votes.length, 0)
-                    };
-                    
-                    return stats;
-                },
-                
-                init() {
-                    Alpine.store('goals').init();
-                    document.getElementById('current-year').textContent = new Date().getFullYear();
-                    
-                    setTimeout(() => {
-                        if (this.currentUser) {
-                            this.initRadarChart();
-                        }
-                    }, 100);
-                },
-                
                 showFeed(filter = 'week') {
                     this.currentView = 'feed';
                     this.currentFilter = filter;
@@ -1096,7 +1021,6 @@
                 
                 showProfile() {
                     this.currentView = 'profile';
-                    setTimeout(() => this.initRadarChart(), 50);
                 },
                 
                 showStats() {
@@ -1109,24 +1033,30 @@
                         return;
                     }
                     
-                    const store = Alpine.store('goals');
-                    const existingUser = store.users.find(u => u.email === this.authForm.email);
+                    const existingUser = this.users.find(u => u.email === this.authForm.email);
                     
                     if (existingUser) {
                         this.showMessage('Пользователь с таким email уже существует', 'error');
                         return;
                     }
                     
-                    const user = store.registerUser({
+                    const newUser = {
+                        id: Date.now(),
+                        name: this.authForm.name,
                         email: this.authForm.email,
-                        name: this.authForm.name
-                    });
+                        avatar: this.authForm.name.split(' ').map(n => n[0]).join(''),
+                        bio: '',
+                        subscriptions: [],
+                        stats: { creation: 0, experience: 0, attitude: 0 }
+                    };
                     
-                    if (user) {
-                        this.showAuthModal = false;
-                        this.authForm = { email: '', name: '', isLogin: true };
-                        this.showMessage('Добро пожаловать в поиск смыслов!', 'success');
-                    }
+                    this.users.push(newUser);
+                    this.currentUser = newUser;
+                    this.saveToStorage();
+                    
+                    this.showAuthModal = false;
+                    this.authForm = { email: '', name: '', isLogin: true };
+                    this.showMessage('Добро пожаловать в поиск смыслов, ' + newUser.name + '!', 'success');
                 },
                 
                 login() {
@@ -1135,10 +1065,11 @@
                         return;
                     }
                     
-                    const store = Alpine.store('goals');
-                    const user = store.loginUser(this.authForm.email);
+                    const user = this.users.find(u => u.email === this.authForm.email);
                     
                     if (user) {
+                        this.currentUser = user;
+                        this.saveToStorage();
                         this.showAuthModal = false;
                         this.authForm = { email: '', name: '', isLogin: true };
                         this.showMessage('С возвращением, ' + user.name + '!', 'success');
@@ -1158,8 +1089,20 @@
                         return;
                     }
                     
-                    const store = Alpine.store('goals');
-                    const goal = store.addGoal(this.goalForm);
+                    const newGoal = {
+                        id: Date.now(),
+                        authorId: this.currentUser.id,
+                        text: this.goalForm.text,
+                        type: this.goalForm.type,
+                        votes: [],
+                        period: 'day',
+                        tags: this.goalForm.tags || [],
+                        createdAt: Date.now(),
+                        isRecommended: Math.random() > 0.7
+                    };
+                    
+                    this.goals.unshift(newGoal);
+                    this.saveToStorage();
                     
                     this.showCreateModal = false;
                     this.goalForm = { text: '', type: 'creation', tags: [] };
@@ -1174,7 +1117,17 @@
                         return;
                     }
                     
-                    Alpine.store('goals').voteGoal(goalId);
+                    const goal = this.goals.find(g => g.id === goalId);
+                    if (!goal) return;
+                    
+                    const userIndex = goal.votes.indexOf(this.currentUser.id);
+                    if (userIndex === -1) {
+                        goal.votes.push(this.currentUser.id);
+                    } else {
+                        goal.votes.splice(userIndex, 1);
+                    }
+                    
+                    this.saveToStorage();
                 },
                 
                 subscribeToUser(userId) {
@@ -1183,11 +1136,19 @@
                         return;
                     }
                     
-                    Alpine.store('goals').subscribeToUser(userId);
+                    const userIndex = this.currentUser.subscriptions.indexOf(userId);
+                    if (userIndex === -1) {
+                        this.currentUser.subscriptions.push(userId);
+                    } else {
+                        this.currentUser.subscriptions.splice(userIndex, 1);
+                    }
+                    
+                    this.saveToStorage();
                 },
                 
                 logout() {
-                    Alpine.store('goals').logout();
+                    this.currentUser = null;
+                    this.saveToStorage();
                     this.currentView = 'feed';
                     this.showMessage('Вы вышли из системы', 'info');
                 },
@@ -1265,98 +1226,60 @@
                 },
                 
                 getUserById(id) {
-                    return Alpine.store('goals').getUserById(id);
+                    return this.users.find(u => u.id === id);
                 },
                 
                 getUserGoals() {
                     if (!this.currentUser) return [];
-                    return Alpine.store('goals').goals.filter(g => g.authorId === this.currentUser.id);
+                    return this.goals.filter(g => g.authorId === this.currentUser.id);
                 },
                 
-                initRadarChart() {
-                    if (!this.currentUser || !this.userStats) return;
-                    
-                    const canvas = document.getElementById('frankRadar');
-                    if (!canvas) return;
-                    
-                    const ctx = canvas.getContext('2d');
-                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                generateRadarChart() {
+                    if (!this.currentUser || !this.userStats) return '';
                     
                     const maxValue = Math.max(this.userStats.creation, this.userStats.experience, this.userStats.attitude, 1);
                     const creation = (this.userStats.creation / maxValue) * 100;
                     const experience = (this.userStats.experience / maxValue) * 100;
                     const attitude = (this.userStats.attitude / maxValue) * 100;
                     
-                    const centerX = canvas.width / 2;
-                    const centerY = canvas.height / 2;
-                    const radius = Math.min(centerX, centerY) * 0.7;
-                    
-                    ctx.strokeStyle = '#e5e7eb';
-                    ctx.lineWidth = 1;
-                    
-                    for (let i = 1; i <= 5; i++) {
-                        const r = radius * (i / 5);
-                        ctx.beginPath();
-                        ctx.arc(centerX, centerY, r, 0, Math.PI * 2);
-                        ctx.stroke();
-                    }
-                    
-                    const angles = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3];
-                    const labels = ['Созидание', 'Переживание', 'Отношение'];
-                    
-                    angles.forEach((angle, index) => {
-                        ctx.beginPath();
-                        ctx.moveTo(centerX, centerY);
-                        ctx.lineTo(
-                            centerX + Math.cos(angle) * radius,
-                            centerY + Math.sin(angle) * radius
-                        );
-                        ctx.stroke();
-                        
-                        ctx.fillStyle = '#374151';
-                        ctx.font = '12px Inter';
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'middle';
-                        
-                        const labelX = centerX + Math.cos(angle) * (radius + 20);
-                        const labelY = centerY + Math.sin(angle) * (radius + 20);
-                        ctx.fillText(labels[index], labelX, labelY);
-                    });
-                    
-                    const dataPoints = [
-                        { angle: angles[0], value: creation },
-                        { angle: angles[1], value: experience },
-                        { angle: angles[2], value: attitude }
-                    ];
-                    
-                    ctx.fillStyle = 'rgba(99, 102, 241, 0.2)';
-                    ctx.strokeStyle = '#6366f1';
-                    ctx.lineWidth = 2;
-                    
-                    ctx.beginPath();
-                    dataPoints.forEach((point, index) => {
-                        const x = centerX + Math.cos(point.angle) * (radius * (point.value / 100));
-                        const y = centerY + Math.sin(point.angle) * (radius * (point.value / 100));
-                        
-                        if (index === 0) {
-                            ctx.moveTo(x, y);
-                        } else {
-                            ctx.lineTo(x, y);
-                        }
-                    });
-                    ctx.closePath();
-                    ctx.fill();
-                    ctx.stroke();
-                    
-                    ctx.fillStyle = '#6366f1';
-                    dataPoints.forEach(point => {
-                        const x = centerX + Math.cos(point.angle) * (radius * (point.value / 100));
-                        const y = centerY + Math.sin(point.angle) * (radius * (point.value / 100));
-                        
-                        ctx.beginPath();
-                        ctx.arc(x, y, 5, 0, Math.PI * 2);
-                        ctx.fill();
-                    });
+                    // Simple SVG radar chart
+                    return `
+                        <svg width="400" height="300" viewBox="0 0 400 300">
+                            <!-- Grid circles -->
+                            <circle cx="200" cy="150" r="80" stroke="#e5e7eb" stroke-width="1" fill="none"/>
+                            <circle cx="200" cy="150" r="60" stroke="#e5e7eb" stroke-width="1" fill="none"/>
+                            <circle cx="200" cy="150" r="40" stroke="#e5e7eb" stroke-width="1" fill="none"/>
+                            <circle cx="200" cy="150" r="20" stroke="#e5e7eb" stroke-width="1" fill="none"/>
+                            
+                            <!-- Axes -->
+                            <line x1="200" y1="150" x2="350" y2="150" stroke="#e5e7eb" stroke-width="1"/>
+                            <line x1="200" y1="150" x2="125" y2="50" stroke="#e5e7eb" stroke-width="1"/>
+                            <line x1="200" y1="150" x2="125" y2="250" stroke="#e5e7eb" stroke-width="1"/>
+                            
+                            <!-- Labels -->
+                            <text x="360" y="155" text-anchor="middle" fill="#374151" font-size="12" font-family="Inter">Созидание</text>
+                            <text x="100" y="40" text-anchor="middle" fill="#374151" font-size="12" font-family="Inter">Переживание</text>
+                            <text x="100" y="260" text-anchor="middle" fill="#374151" font-size="12" font-family="Inter">Отношение</text>
+                            
+                            <!-- Data polygon -->
+                            <polygon points="
+                                ${200 + Math.cos(0) * (80 * creation / 100)},${150 + Math.sin(0) * (80 * creation / 100)}
+                                ${200 + Math.cos(2 * Math.PI / 3) * (80 * experience / 100)},${150 + Math.sin(2 * Math.PI / 3) * (80 * experience / 100)}
+                                ${200 + Math.cos(4 * Math.PI / 3) * (80 * attitude / 100)},${150 + Math.sin(4 * Math.PI / 3) * (80 * attitude / 100)}
+                            " fill="rgba(99, 102, 241, 0.2)" stroke="#6366f1" stroke-width="2"/>
+                            
+                            <!-- Data points -->
+                            <circle cx="${200 + Math.cos(0) * (80 * creation / 100)}" 
+                                    cy="${150 + Math.sin(0) * (80 * creation / 100)}" 
+                                    r="5" fill="#6366f1"/>
+                            <circle cx="${200 + Math.cos(2 * Math.PI / 3) * (80 * experience / 100)}" 
+                                    cy="${150 + Math.sin(2 * Math.PI / 3) * (80 * experience / 100)}" 
+                                    r="5" fill="#6366f1"/>
+                            <circle cx="${200 + Math.cos(4 * Math.PI / 3) * (80 * attitude / 100)}" 
+                                    cy="${150 + Math.sin(4 * Math.PI / 3) * (80 * attitude / 100)}" 
+                                    r="5" fill="#6366f1"/>
+                        </svg>
+                    `;
                 }
             };
         }
